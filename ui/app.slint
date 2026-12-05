@@ -120,17 +120,35 @@ component TaskCard inherits Rectangle {
     }
 }
 
+component NoticeToast inherits Rectangle {
+    in-out property <string> message;
+    in property <bool> danger:false;
+    width:420px;height:44px;
+    visible:root.message != "";background:Colors.surface;border-radius:10px;
+    border-width:1px;border-color:root.danger ? #c98982 : Colors.line;
+    Text {x:12px;y:0px;width:parent.width - 52px;height:parent.height;text:root.message;color:Colors.text;font-size:12px;overflow:elide;vertical-alignment:center;}
+    Btn {x:parent.width - 38px;y:7px;width:30px;height:30px;label:"×";quiet:true;clicked=>{root.message="";}accessible-label:"Dispensar aviso";}
+    changed message=>{if root.message != "" {expiry.start();expiry.restart();}else{expiry.stop();}}
+    expiry:=Timer {interval:3500ms;running:false;triggered=>{root.message="";}}
+}
+
 export component App inherits Window {
     title:"Taskboard";
+    icon:@image-url("../assets/taskboard.svg");
     preferred-width:960px;preferred-height:620px;min-width:660px;min-height:380px;
     no-frame:true;background:Colors.base;
     default-font-family:"Segoe UI";
     in property <[ColumnData]> columns;
     in property <bool> dark:true;
     in-out property <bool> preferences:false;
+    callback preferences-toggled(bool,int);
+    changed preferences=>{root.preferences-toggled(root.preferences,root.color-column);}
+    changed color-column=>{if root.preferences {root.preferences-toggled(true,root.color-column);}}
+    out property <length> board-width:board.visible-width;
+    out property <length> board-height:board.visible-height;
     in property <string> save-status:"Salvo neste dispositivo";
     in property <bool> save-error:false;
-    in property <string> notice;
+    in-out property <string> notice;
     in property <bool> can-undo:false;
     in property <string> theme:"Sistema";
     in property <string> font:"Segoe UI";
@@ -202,10 +220,7 @@ export component App inherits Window {
             }
         }
         Rectangle {height:1px;background:Colors.line;}
-        if root.notice != "": Rectangle {
-            min-height:38px;background:Colors.surface;
-            Text {x:16px;width:parent.width - 32px;text:root.notice;wrap:word-wrap;color:Colors.accent;font-size:12px;vertical-alignment:center;}
-        }
+
         HorizontalLayout {
             spacing:0px;
             board := ScrollView {
@@ -282,14 +297,49 @@ export component App inherits Window {
                     }
                 }
             }
-            if root.preferences: Rectangle {
-                width:300px;background:Colors.base;border-width:1px;border-color:Colors.line;
-                VerticalLayout {
+
+        }
+        Rectangle {height:26px;background:Colors.base;
+            Text {x:18px;text:"Clique para editar  ·  Segure e arraste o cartão  ·  Desfazer recupera alterações";color:Colors.muted;font-size:10px;vertical-alignment:center;}
+        }
+    }
+    NoticeToast {width:min(420px,root.width - 32px);x:(root.width - self.width)/2;y:root.height - self.height - 16px;message<=>root.notice;danger:root.save-error;}
+
+}
+
+export component PreferencesWindow inherits Window {
+    title:"Taskboard — Preferências";icon:@image-url("../assets/taskboard.svg");
+    preferred-width:340px;preferred-height:620px;min-width:310px;min-height:380px;
+    background:Colors.base;default-font-family:"Segoe UI";
+    in property <[ColumnData]> columns;
+    in property <bool> dark:true;
+    in property <string> theme:"Sistema";
+    in property <string> font:"Segoe UI";
+    in property <int> font-size:14;
+    in property <bool> wrap:true;
+    in property <string> window-mode:"Janela normal";
+    in property <bool> startup:false;
+    in property <int> opacity-value:100;
+    in property <bool> hotkey-ok:false;
+    in property <string> data-path;
+    in property <int> color-column:0;
+    in property <int> board-width:960;
+    in property <int> board-height:620;
+    in property <bool> save-error:false;
+    in property <string> save-status:"Salvo neste dispositivo";
+    in-out property <string> notice;
+    callback setting(string,string);
+    callback column-color(int,string,string);
+    callback rename-column(int,string);
+    callback add-column();
+    callback delete-column(int);
+    callback resize-window(string,string);
+    callback front();
+    callback back-to-mode();
+    callback create-shortcut();
+VerticalLayout {
                     spacing:0px;
-                    HorizontalLayout {height:46px;padding-left:18px;padding-right:12px;
-                        Text {text:"Preferências";color:Colors.text;font-size:16px;font-weight:600;vertical-alignment:center;horizontal-stretch:1;}
-                        Btn {label:"×";quiet:true;clicked=>{root.preferences=false;}accessible-label:"Fechar preferências";}
-                    }
+
                     ScrollView {
                         horizontal-scrollbar-policy:always-off;
                         VerticalLayout {
@@ -316,18 +366,13 @@ export component App inherits Window {
                             Label {text:"JANELA";}
                             Btn {label:(root.startup ? "✓  " : "○  ") + "Iniciar com o Windows";selected:root.startup;clicked=>{root.setting("startup",root.startup ? "false" : "true");}}
                             Btn {label:"Criar atalho na área de trabalho";clicked=>{root.create-shortcut();}}
-                            Label {text:"Modo da janela";}
-                            Btn {label:"Na área de trabalho";selected:root.window-mode == "Na área de trabalho";clicked=>{root.setting("mode","Na área de trabalho");}}
-                            Label {text:"Modo experimental: integrado ao Explorer.\nCtrl + Alt + T chama para frente temporariamente.";wrap:word-wrap;}
-                            Btn {label:"Janela normal";selected:root.window-mode == "Janela normal";clicked=>{root.setting("mode","Janela normal");}}
-                            Btn {label:"Sempre à frente";selected:root.window-mode == "Sempre à frente";clicked=>{root.setting("mode","Sempre à frente");}}
+                            Label {text:"Janela normal";}
                             Btn {label:"Trazer para frente";clicked=>{root.front();}}
-                            if root.window-mode == "Na área de trabalho": Btn {label:"Voltar à área de trabalho";clicked=>{root.back-to-mode();}}
-                            Label {text:root.hotkey-ok ? "Atalho global: Ctrl + Alt + T" : "Atalho Ctrl + Alt + T ocupado por outro app.";wrap:word-wrap;}
+                            Label {text:root.hotkey-ok ? "Chamar: Ctrl + Alt + T" : "Atalho Ctrl + Alt + T ocupado.";wrap:word-wrap;}
                             Label {text:"Tamanho da janela (independente da fonte)";wrap:word-wrap;}
                             HorizontalLayout {spacing:8px;
-                                w := Field {text:round(root.width / 1px);placeholder:"Largura";}
-                                h := Field {text:round(root.height / 1px);placeholder:"Altura";}
+                                w := Field {text:root.board-width;placeholder:"Largura";}
+                                h := Field {text:root.board-height;placeholder:"Altura";}
                                 Btn {label:"↵";width:32px;clicked=>{root.resize-window(w.text,h.text);}accessible-label:"Aplicar tamanho da janela";}
                             }
                             Rectangle {height:1px;background:Colors.line;}
@@ -367,10 +412,5 @@ export component App inherits Window {
                         }
                     }
                 }
-            }
-        }
-        Rectangle {height:26px;background:Colors.base;
-            Text {x:18px;text:"Clique para editar  ·  Segure e arraste o cartão  ·  Desfazer recupera alterações";color:Colors.muted;font-size:10px;vertical-alignment:center;}
-        }
-    }
+    NoticeToast {width:min(420px,root.width - 32px);x:(root.width - self.width)/2;y:root.height - self.height - 16px;message<=>root.notice;danger:root.save-error;}
 }

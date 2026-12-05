@@ -35,7 +35,7 @@ thread_local! {
 pub const GEOMETRY: u32 = 1;
 pub const FRONT: u32 = 2;
 pub const THEME: u32 = 3;
-pub const INACTIVE: u32 = 4;
+pub const RECOVER: u32 = 5;
 unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: usize, l: isize) -> isize {
     if msg == WM_NCCALCSIZE && w != 0 {
         return 0;
@@ -79,9 +79,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: usize, l: isize) -> isiz
     let event = match msg {
         WM_EXITSIZEMOVE => Some(GEOMETRY),
         WM_HOTKEY if w == 0x5442 => Some(FRONT),
+        WM_HOTKEY if w == 0x5443 => Some(RECOVER),
         m if m == WM_APP + 0x42 => Some(FRONT),
+        m if m == WM_APP + 0x43 => Some(RECOVER),
         WM_SETTINGCHANGE => Some(THEME),
-        WM_ACTIVATEAPP if w == 0 => Some(INACTIVE),
         _ => None,
     };
     if let Some(event) = event {
@@ -113,7 +114,19 @@ pub fn request_front() {
         PostMessageW(find(), WM_APP + 0x42, 0, 0);
     }
 }
+pub fn request_recover() {
+    unsafe {
+        PostMessageW(find(), WM_APP + 0x43, 0, 0);
+    }
+}
 pub fn own_window() -> HWND {
+    own_window_named("Taskboard")
+}
+pub fn own_window_named(title: &str) -> HWND {
+    struct Search<'a> {
+        title: &'a str,
+        window: HWND,
+    }
     unsafe extern "system" fn visit(hwnd: HWND, param: isize) -> i32 {
         unsafe {
             let mut pid = 0;
@@ -121,19 +134,23 @@ pub fn own_window() -> HWND {
             if pid == GetCurrentProcessId() {
                 let mut name = [0u16; 64];
                 let n = GetWindowTextW(hwnd, name.as_mut_ptr(), 64);
-                if String::from_utf16_lossy(&name[..n.max(0) as usize]) == "Taskboard" {
-                    *(param as *mut HWND) = hwnd;
+                let search = &mut *(param as *mut Search<'_>);
+                if String::from_utf16_lossy(&name[..n.max(0) as usize]) == search.title {
+                    search.window = hwnd;
                     return 0;
                 }
             }
             1
         }
     }
-    let mut hwnd = null_mut();
+    let mut search = Search {
+        title,
+        window: null_mut(),
+    };
     unsafe {
-        EnumWindows(Some(visit), &mut hwnd as *mut _ as isize);
+        EnumWindows(Some(visit), &mut search as *mut _ as isize);
     }
-    hwnd
+    search.window
 }
 pub fn install(hwnd: HWND, events: impl Fn(u32) + 'static) -> bool {
     unsafe {
@@ -162,6 +179,12 @@ pub fn install(hwnd: HWND, events: impl Fn(u32) + 'static) -> bool {
         );
         let rounding = 2u32;
         DwmSetWindowAttribute(hwnd, 33, &rounding as *const _ as *const c_void, 4);
+        RegisterHotKey(
+            hwnd,
+            0x5443,
+            MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+            0x54,
+        );
         RegisterHotKey(hwnd, 0x5442, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x54) != 0
     }
 }
@@ -180,6 +203,28 @@ pub fn cursor_in_window(hwnd: HWND) -> Option<(f32, f32)> {
         Some(((p.x - bounds.left) as f32, (p.y - bounds.top) as f32))
     } else {
         None
+    }
+}
+pub fn desktop_bounds() -> RECT {
+    unsafe {
+        let left = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        RECT {
+            left,
+            top,
+            right: left + GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            bottom: top + GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        }
+    }
+}
+pub fn style_preferences(hwnd: HWND, dark: bool) {
+    if !hwnd.is_null() {
+        unsafe {
+            let dark = dark as i32;
+            DwmSetWindowAttribute(hwnd, 20, &dark as *const _ as *const c_void, 4);
+            let round = 2u32;
+            DwmSetWindowAttribute(hwnd, 33, &round as *const _ as *const c_void, 4);
+        }
     }
 }
 pub fn topmost(hwnd: HWND, yes: bool) {
@@ -307,114 +352,4 @@ pub fn error(message: &str) {
             MB_OK | MB_ICONERROR,
         );
     }
-}
-
-pub fn set_desktop(hwnd: HWND, enabled: bool) -> Result<(), String> {
-    unsafe {
-        if hwnd.is_null() {
-            return Err("A janela ainda está sendo criada.".into());
-        }
-        let current = GetParent(hwnd);
-        if !enabled && current.is_null() {
-            return Ok(());
-        }
-        let host = if enabled {
-            let host = GetShellWindow();
-            if host.is_null()
-                || FindWindowExW(
-                    host,
-                    null_mut(),
-                    wide("SHELLDLL_DefView").as_ptr(),
-                    std::ptr::null(),
-                )
-                .is_null()
-            {
-                return Err("O Explorer não expôs um host de área de trabalho compatível (SHELLDLL_DefView).".into());
-            }
-            host
-        } else {
-            null_mut()
-        };
-        if current == host {
-            return Ok(());
-        }
-        let r = rect(hwnd).ok_or("Não foi possível ler a posição da janela.")?;
-        let old_style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-        let new_style = if enabled {
-            (old_style & !(WS_POPUP as isize)) | WS_CHILD as isize
-        } else {
-            (old_style & !(WS_CHILD as isize)) | WS_POPUP as isize
-        };
-        if enabled {
-            topmost(hwnd, false);
-            SetWindowLongPtrW(hwnd, GWL_STYLE, new_style);
-        }
-        SetLastError(0);
-        let previous = SetParent(hwnd, host);
-        let error = GetLastError();
-        if previous.is_null() && error != 0 {
-            SetWindowLongPtrW(hwnd, GWL_STYLE, old_style);
-            return Err(format!(
-                "O Windows recusou a integração com Explorer (SetParent, código {error})."
-            ));
-        }
-        if !enabled {
-            SetWindowLongPtrW(hwnd, GWL_STYLE, new_style);
-            SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0);
-        }
-        let mut host_rect = RECT::default();
-        if enabled {
-            GetWindowRect(host, &mut host_rect);
-        }
-        SetWindowPos(
-            hwnd,
-            HWND_TOP,
-            r.left - host_rect.left,
-            r.top - host_rect.top,
-            r.right - r.left,
-            r.bottom - r.top,
-            SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE,
-        );
-        if enabled && GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD as isize == 0 {
-            return Err("A janela não se tornou filha do desktop.".into());
-        }
-        Ok(())
-    }
-}
-
-pub fn desktop_diagnostic() -> String {
-    unsafe extern "system" fn visit(hwnd: HWND, param: isize) -> i32 {
-        unsafe {
-            let mut class = [0u16; 256];
-            let n = GetClassNameW(hwnd, class.as_mut_ptr(), 256);
-            let class = String::from_utf16_lossy(&class[..n.max(0) as usize]);
-            if class == "WorkerW" || class == "Progman" || class == "SHELLDLL_DefView" {
-                let mut r = RECT::default();
-                GetWindowRect(hwnd, &mut r);
-                let line = format!(
-                    "class={class} hwnd={:#x} parent={:#x} visible={} rect={},{},{},{}\n",
-                    hwnd as usize,
-                    GetParent(hwnd) as usize,
-                    IsWindowVisible(hwnd),
-                    r.left,
-                    r.top,
-                    r.right,
-                    r.bottom
-                );
-                (&mut *(param as *mut String)).push_str(&line);
-            }
-            1
-        }
-    }
-    let mut report =
-        String::from("Explorer desktop hosts (Win32 EnumWindows / EnumChildWindows)\n");
-    unsafe {
-        EnumWindows(Some(visit), &mut report as *mut _ as isize);
-        let shell = GetShellWindow();
-        report.push_str(&format!("GetShellWindow={:#x}\n", shell as usize));
-        if !shell.is_null() {
-            EnumChildWindows(shell, Some(visit), &mut report as *mut _ as isize);
-        }
-    }
-    report
 }

@@ -1,6 +1,6 @@
 [package]
 name = "taskboard"
-version = "0.1.0"
+version = "0.1.3"
 edition = "2024"
 build = "build.rs"
 description = "Kanban pessoal e portátil para Windows, com dados locais e salvamento automático."
@@ -17,6 +17,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 
 [build-dependencies]
 slint-build = "=1.19.1"
+embed-resource = "=3.0.12"
 
 [profile.release]
 lto = "thin"

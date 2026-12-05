@@ -14,7 +14,7 @@ struct Controller {
     edit_group: Option<(u64, String)>,
     hwnd: isize,
     failed: bool,
-    temporary_front: bool,
+    preferences: slint::Weak<PreferencesWindow>,
 }
 impl Controller {
     fn checkpoint(&mut self) {
@@ -52,6 +52,7 @@ impl Controller {
             }
         }
         ui.set_can_undo(!self.history.is_empty());
+        self.sync_preferences(ui);
     }
     fn models(&self, ui: &App) {
         ui.set_columns(ModelRc::new(VecModel::from(
@@ -79,6 +80,7 @@ impl Controller {
                 .collect::<Vec<_>>(),
         )));
         ui.set_can_undo(!self.history.is_empty());
+        self.sync_preferences(ui);
     }
     fn settings(&self, ui: &App) {
         let s = &self.board.settings;
@@ -92,9 +94,10 @@ impl Controller {
         ui.set_startup(s.startup);
         ui.set_opacity_value(s.opacity.clamp(60, 100));
         if self.hwnd != 0 {
-            native::topmost(self.hwnd as _, s.mode == "Sempre à frente");
+            native::topmost(self.hwnd as _, false);
             native::opacity(self.hwnd as _, s.opacity.clamp(60, 100));
         }
+        self.sync_preferences(ui);
     }
     fn update_card(&self, ui: &App, id: u64) {
         let columns = ui.get_columns();
@@ -118,6 +121,60 @@ impl Controller {
             }
         }
     }
+    fn sync_preferences(&self, ui: &App) {
+        if let Some(p) = self.preferences.upgrade() {
+            let state = &self.board.settings;
+            p.set_columns(ui.get_columns());
+            p.set_color_column(ui.get_color_column());
+            p.set_dark(ui.get_dark());
+            p.global::<Colors>().set_dark(ui.get_dark());
+            p.set_theme(state.theme.clone().into());
+            p.set_font(state.font.clone().into());
+            p.set_font_size(state.font_size.clamp(10, 28));
+            p.set_wrap(state.wrap);
+            p.set_window_mode(state.mode.clone().into());
+            p.set_startup(state.startup);
+            p.set_opacity_value(state.opacity.clamp(60, 100));
+            p.set_hotkey_ok(ui.get_hotkey_ok());
+            p.set_board_width(state.width.round() as i32);
+            p.set_board_height(state.height.round() as i32);
+            p.set_data_path(self.store.path().display().to_string().into());
+            p.set_save_error(ui.get_save_error());
+            p.set_save_status(ui.get_save_status());
+        }
+    }
+    fn notify(&self, ui: &App, message: impl Into<slint::SharedString>) {
+        let message = message.into();
+        if let Some(p) = self
+            .preferences
+            .upgrade()
+            .filter(|p| p.window().is_visible())
+        {
+            p.set_notice(message);
+        } else {
+            ui.set_notice(message);
+        }
+    }
+    fn update_column(&self, ui: &App, index: usize) {
+        let columns = ui.get_columns();
+        if let (Some(model), Some(c)) = (
+            columns.as_any().downcast_ref::<VecModel<ColumnData>>(),
+            self.board.columns.get(index),
+        ) {
+            if let Some(mut row) = columns.row_data(index) {
+                row.name = c.name.clone().into();
+                row.color = c.color.clone().into();
+                row.color_target = c.color_target.clone().into();
+                model.set_row_data(index, row);
+            }
+        }
+    }
+    fn recover_normal(&mut self, ui: &App) {
+        self.board.settings.mode = "Janela normal".into();
+        self.settings(ui);
+        self.save(ui);
+        native::front(self.hwnd as _);
+    }
     fn geometry(&mut self, ui: &App) {
         if let Some(r) = native::rect(self.hwnd as _) {
             let s = ui.window().size().to_logical(ui.window().scale_factor());
@@ -127,13 +184,7 @@ impl Controller {
             self.board.settings.y = r.top;
         }
     }
-    fn bring_front(&mut self, ui: &App) {
-        if self.board.settings.mode == "Na área de trabalho" {
-            match native::set_desktop(self.hwnd as _, false) {
-                Ok(()) => self.temporary_front = true,
-                Err(e) => ui.set_notice(e.into()),
-            }
-        }
+    fn bring_front(&mut self, _ui: &App) {
         native::front(self.hwnd as _);
     }
     fn commit(&mut self, ui: &App) {
@@ -154,7 +205,10 @@ fn payload_id(d: &slint::DataTransfer) -> Option<u64> {
         })
 }
 fn snapshot(ui: &App, path: &std::path::Path) -> Result<(), String> {
-    let pixels = ui.window().take_snapshot().map_err(|e| e.to_string())?;
+    snapshot_window(ui.window(), path)
+}
+fn snapshot_window(window: &slint::Window, path: &std::path::Path) -> Result<(), String> {
+    let pixels = window.take_snapshot().map_err(|e| e.to_string())?;
     let f = std::fs::File::create(path).map_err(|e| e.to_string())?;
     let mut encoder = png::Encoder::new(f, pixels.width(), pixels.height());
     encoder.set_color(png::ColorType::Rgba);
@@ -204,26 +258,26 @@ fn run() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
         return Ok(());
     }
-    if args.iter().any(|a| a == "--desktop-diagnostic") {
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        std::fs::write(
-            dir.join("desktop-diagnostic.txt"),
-            native::desktop_diagnostic(),
-        )
-        .map_err(|e| e.to_string())?;
-        return Ok(());
-    }
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     dir.to_string_lossy().to_lowercase().hash(&mut hash);
     let Some(_instance) =
         native::Instance::acquire(&format!("Local\\Taskboard-{:x}", hash.finish()))
     else {
-        native::request_front();
+        if args.iter().any(|a| a == "--normal-window") {
+            native::request_recover();
+        } else {
+            native::request_front();
+        }
         return Ok(());
     };
     let store = Store::new(dir.clone());
-    let (board, notice) = store.load()?;
+    let (mut board, notice) = store.load()?;
+    // Migrate legacy modes while preserving tasks and other preferences.
+    if board.settings.mode != "Janela normal" {
+        board.settings.mode = "Janela normal".into();
+        store.save(&board)?;
+    }
     if args.iter().any(|a| a == "--check-data") {
         store.save(&board)?;
         return Ok(());
@@ -234,6 +288,7 @@ fn run() -> Result<(), String> {
         .select()
         .map_err(|e| e.to_string())?;
     let ui = App::new().map_err(|e| e.to_string())?;
+    let preferences = PreferencesWindow::new().map_err(|e| e.to_string())?;
     let c = Rc::new(RefCell::new(Controller {
         board,
         store,
@@ -241,7 +296,7 @@ fn run() -> Result<(), String> {
         edit_group: None,
         hwnd: 0,
         failed: false,
-        temporary_front: false,
+        preferences: preferences.as_weak(),
     }));
     {
         let mut c = c.borrow_mut();
@@ -323,6 +378,7 @@ fn run() -> Result<(), String> {
             let id = ctl.board.columns[i].id;
             ctl.edit_checkpoint(id, "column");
             ctl.board.columns[i].name = name.to_string();
+            ctl.update_column(&view, i);
             ctl.save(&view);
         }
     });
@@ -391,27 +447,12 @@ fn run() -> Result<(), String> {
                     ctl.board.settings.opacity = v.clamp(60, 100)
                 }
             }
-            "mode" => {
-                if ["Na área de trabalho", "Janela normal", "Sempre à frente"]
-                    .contains(&value.as_str())
-                {
-                    match native::set_desktop(ctl.hwnd as _, value == "Na área de trabalho") {
-                        Ok(()) => {
-                            ctl.board.settings.mode = value.to_string();
-                            ctl.temporary_front = false;
-                            view.set_notice("".into());
-                        }
-                        Err(e) => {
-                            view.set_notice(format!("{e} O modo anterior foi mantido.").into())
-                        }
-                    }
-                }
-            }
+            "mode" => ctl.board.settings.mode = "Janela normal".into(),
             "startup" => {
                 let enabled = value == "true";
                 match native::startup(enabled, &std::env::current_exe().unwrap(), &ctl.store.dir) {
                     Ok(()) => ctl.board.settings.startup = enabled,
-                    Err(e) => view.set_notice(e.into()),
+                    Err(e) => ctl.notify(&view, e),
                 }
             }
             _ => {}
@@ -516,6 +557,77 @@ fn run() -> Result<(), String> {
             }
         }
     });
+    ui.on_preferences_toggled({
+        let weak = ui.as_weak();
+        let prefs = preferences.as_weak();
+        let controller = c.clone();
+        move |open, _color| {
+            if let (Some(ui), Some(p)) = (weak.upgrade(), prefs.upgrade()) {
+                controller.borrow().sync_preferences(&ui);
+                if open {
+                    let was_visible = p.window().is_visible();
+                    let _ = p.show();
+                    if !was_visible {
+                        let c = controller.borrow();
+                        let area = native::desktop_bounds();
+                        let scale = ui.window().scale_factor();
+                        let pw = (360. * scale) as i32;
+                        let ph = (660. * scale) as i32;
+                        let (left, right, top) = native::rect(c.hwnd as _)
+                            .map(|r| (r.left, r.right, r.top))
+                            .unwrap_or((
+                                c.board.settings.x,
+                                c.board.settings.x + c.board.settings.width as i32,
+                                c.board.settings.y,
+                            ));
+                        let x = if right + 12 + pw <= area.right {
+                            right + 12
+                        } else if left - 12 - pw >= area.left {
+                            left - 12 - pw
+                        } else {
+                            (right - pw).clamp(area.left, (area.right - pw).max(area.left))
+                        };
+                        let y = top.clamp(area.top, (area.bottom - ph).max(area.top));
+                        p.window().set_position(slint::PhysicalPosition::new(x, y));
+                    }
+                    let weak = p.as_weak();
+                    let dark = ui.get_dark();
+                    slint::Timer::single_shot(std::time::Duration::from_millis(80), move || {
+                        if weak.upgrade().is_some() {
+                            let hwnd = native::own_window_named("Taskboard — Preferências");
+                            native::style_preferences(hwnd, dark);
+                            native::front(hwnd);
+                        }
+                    });
+                } else {
+                    let _ = p.hide();
+                }
+            }
+        }
+    });
+    preferences.window().on_close_requested({
+        let weak = ui.as_weak();
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_preferences(false);
+            }
+            slint::CloseRequestResponse::HideWindow
+        }
+    });
+    macro_rules! forward_preferences {($register:ident,$invoke:ident,[$($arg:ident),*])=>{{let weak=ui.as_weak();preferences.$register(move|$($arg),*|{if let Some(ui)=weak.upgrade(){ui.$invoke($($arg),*);}});}};}
+    forward_preferences!(on_setting, invoke_setting, [key, value]);
+    forward_preferences!(
+        on_column_color,
+        invoke_column_color,
+        [column, color, target]
+    );
+    forward_preferences!(on_rename_column, invoke_rename_column, [column, name]);
+    forward_preferences!(on_add_column, invoke_add_column, []);
+    forward_preferences!(on_delete_column, invoke_delete_column, [column]);
+    forward_preferences!(on_resize_window, invoke_resize_window, [width, height]);
+    forward_preferences!(on_front, invoke_front, []);
+    forward_preferences!(on_back_to_mode, invoke_back_to_mode, []);
+    forward_preferences!(on_create_shortcut, invoke_create_shortcut, []);
     ui.on_minimize({
         let weak = ui.as_weak();
         move || {
@@ -537,19 +649,11 @@ fn run() -> Result<(), String> {
                     .map_err(|e| e.to_string())
                     .and_then(|exe| shortcut::create(exe, data, None))
                 {
-                    Ok(path) => ui.set_notice(
-                        format!("Atalho criado ou atualizado em {}", path.display()).into(),
-                    ),
-                    Err(e) => ui.set_notice(e.into()),
+                    Ok(_path) => controller
+                        .borrow()
+                        .notify(&ui, "Atalho criado na área de trabalho."),
+                    Err(e) => controller.borrow().notify(&ui, e),
                 }
-            }
-        }
-    });
-    bind!(on_back_to_mode, |ctl, view| {
-        if ctl.board.settings.mode == "Na área de trabalho" {
-            ctl.temporary_front = false;
-            if let Err(e) = native::set_desktop(ctl.hwnd as _, true) {
-                view.set_notice(e.into());
             }
         }
     });
@@ -594,18 +698,7 @@ fn run() -> Result<(), String> {
                                 c.save(&ui);
                             }
                             native::FRONT => c.bring_front(&ui),
-                            native::INACTIVE => {
-                                if c.temporary_front {
-                                    c.temporary_front = false;
-                                    if let Err(e) = native::set_desktop(c.hwnd as _, true) {
-                                        c.board.settings.mode = "Janela normal".into();
-                                        let _ = native::set_desktop(c.hwnd as _, false);
-                                        ui.set_notice(format!("{e} Janela normal ativada.").into());
-                                        c.settings(&ui);
-                                        c.save(&ui);
-                                    }
-                                }
-                            }
+                            native::RECOVER => c.recover_normal(&ui),
                             native::THEME => c.settings(&ui),
                             _ => {}
                         }
@@ -615,13 +708,6 @@ fn run() -> Result<(), String> {
             ui.set_hotkey_ok(hotkey);
             {
                 let mut c = init.borrow_mut();
-                if c.board.settings.mode == "Na área de trabalho" {
-                    if let Err(e) = native::set_desktop(hwnd, true) {
-                        c.board.settings.mode = "Janela normal".into();
-                        ui.set_notice(format!("{e} Janela normal ativada.").into());
-                        c.save(&ui);
-                    }
-                }
                 c.settings(&ui);
             }
             unsafe {
@@ -766,35 +852,20 @@ fn run() -> Result<(), String> {
                     ui.invoke_select_card("".into());
                     ui.invoke_setting("font_size".into(), "14".into());
                     ui.invoke_setting("theme".into(), "Escuro".into());
-                    ui.invoke_setting("mode".into(), "Na área de trabalho".into());
                     let hwnd = test.borrow().hwnd as windows_sys::Win32::Foundation::HWND;
-                    let desktop =
-                        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetParent(hwnd) };
-                    let desktop_ok = !desktop.is_null()
-                        && desktop
-                            == unsafe {
-                                windows_sys::Win32::UI::WindowsAndMessaging::GetShellWindow()
-                            };
-                    // Native detach is tested without activating the user's foreground app.
-                    native::set_desktop(hwnd, false)?;
-                    let front_ok =
-                        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetParent(hwnd) }
-                            .is_null();
-                    ui.invoke_back_to_mode();
-                    let restored =
-                        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetParent(hwnd) }
-                            == desktop
-                            && !desktop.is_null();
-                    ui.invoke_setting("mode".into(), "Sempre à frente".into());
-                    let topmost = unsafe {
-                        windows_sys::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(
-                            hwnd,
-                            windows_sys::Win32::UI::WindowsAndMessaging::GWL_EXSTYLE,
-                        )
-                    } & windows_sys::Win32::UI::WindowsAndMessaging::WS_EX_TOPMOST
-                        as isize
-                        != 0;
-                    ui.invoke_setting("mode".into(), "Janela normal".into());
+                    ui.invoke_setting("mode".into(), "legacy-desktop".into());
+                    ui.invoke_setting("mode".into(), "legacy-topmost".into());
+                    let normal_only = test.borrow().board.settings.mode == "Janela normal"
+                        && unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetParent(hwnd) }
+                            .is_null()
+                        && (unsafe {
+                            windows_sys::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(
+                                hwnd,
+                                windows_sys::Win32::UI::WindowsAndMessaging::GWL_EXSTYLE,
+                            )
+                        } & windows_sys::Win32::UI::WindowsAndMessaging::WS_EX_TOPMOST
+                            as isize)
+                            == 0;
                     std::thread::sleep(std::time::Duration::from_millis(160));
                     slint::platform::update_timers_and_animations();
                     // A compact card opens an inline editor on click and closes on free space.
@@ -839,15 +910,53 @@ fn run() -> Result<(), String> {
                     let compact_ok = ui.get_editing_card().is_empty();
                     std::thread::sleep(std::time::Duration::from_millis(160));
                     slint::platform::update_timers_and_animations();
+                    let board_width = ui.get_board_width();
+                    let board_height = ui.get_board_height();
                     ui.set_preferences(true);
-                    snapshot(&ui, &test.borrow().store.dir.join("dark-preferences.png"))?;
-                    ui.window().dispatch_event(WindowEvent::PointerScrolled {
-                        position: slint::LogicalPosition::new(820., 500.),
-                        delta_x: 0.,
-                        delta_y: -1200.,
+                    ui.invoke_preferences_toggled(true, 0);
+                    let prefs = test
+                        .borrow()
+                        .preferences
+                        .upgrade()
+                        .ok_or("Preferências não criadas")?;
+                    snapshot(
+                        &ui,
+                        &test.borrow().store.dir.join("board-with-preferences.png"),
+                    )?;
+                    snapshot_window(
+                        prefs.window(),
+                        &test.borrow().store.dir.join("dark-preferences.png"),
+                    )?;
+                    let preferences_independent = prefs.window().is_visible()
+                        && ui.get_board_width() == board_width
+                        && ui.get_board_height() == board_height;
+                    let old_count = test.borrow().board.columns[0].cards.len();
+                    ui.window().dispatch_event(WindowEvent::PointerPressed {
+                        position: slint::LogicalPosition::new(145., 551.),
+                        button: PointerEventButton::Left,
                     });
-                    snapshot(&ui, &test.borrow().store.dir.join("preferences-bottom.png"))?;
+                    ui.window().dispatch_event(WindowEvent::PointerReleased {
+                        position: slint::LogicalPosition::new(145., 551.),
+                        button: PointerEventButton::Left,
+                    });
+                    let board_usable_with_settings =
+                        test.borrow().board.columns[0].cards.len() == old_count + 1;
+                    if board_usable_with_settings {
+                        let id = test.borrow().board.next_id - 1;
+                        ui.invoke_delete_card(id.to_string().into());
+                        ui.invoke_select_card("".into());
+                    }
+                    prefs.window().dispatch_event(WindowEvent::PointerScrolled {
+                        position: slint::LogicalPosition::new(180., 500.),
+                        delta_x: 0.,
+                        delta_y: -1500.,
+                    });
+                    snapshot_window(
+                        prefs.window(),
+                        &test.borrow().store.dir.join("preferences-bottom.png"),
+                    )?;
                     ui.set_preferences(false);
+                    ui.invoke_preferences_toggled(false, 0);
                     snapshot(&ui, &test.borrow().store.dir.join("dark-board.png"))?;
                     ui.invoke_setting("theme".into(), "Claro".into());
                     ui.window().take_snapshot().map_err(|e| e.to_string())?;
@@ -870,21 +979,36 @@ fn run() -> Result<(), String> {
                     {
                         return Err("Movimentação/edição não persistiu.".into());
                     }
-                    let report = serde_json::json!({"callbacks_and_disk":"passed","drag_between_columns":drag_ok,"drag_reorder":reorder_ok,"drag_preview":preview_ok,"visible_add_column":add_column_ok,"edit_on_click":editing_ok,"keyboard_autosave":keyboard_ok,"idle_drag_timer_stopped":!ui.get_dragging(),"compact_on_outside_click":compact_ok,"desktop_parent_matches_shell":desktop_ok,"desktop_parent":desktop as usize,"temporary_front_detached":front_ok,"desktop_restored":restored,"always_on_top_flag":topmost,"board":loaded});
-                    std::fs::write(
-                        controller.store.dir.join("smoke-result.json"),
-                        serde_json::to_vec_pretty(&report).unwrap(),
-                    )
-                    .map_err(|e| e.to_string())?;
+                    let mut report = serde_json::json!({"callbacks_and_disk":"passed","drag_between_columns":drag_ok,"drag_reorder":reorder_ok,"drag_preview":preview_ok,"visible_add_column":add_column_ok,"edit_on_click":editing_ok,"keyboard_autosave":keyboard_ok,"idle_drag_timer_stopped":!ui.get_dragging(),"preferences_independent":preferences_independent,"board_usable_with_preferences":board_usable_with_settings,"compact_on_outside_click":compact_ok,"normal_window_only":normal_only,"board":loaded});
+                    let path = controller.store.dir.join("smoke-result.json");
+                    let dir = controller.store.dir.clone();
+                    drop(controller);
+                    ui.set_notice("Aviso de teste: mensagem longa que deve aparecer em uma única linha, sem reduzir ou deslocar o quadro e desaparecer automaticamente.".into());
+                    snapshot(&ui, &dir.join("toast.png"))?;
+                    report["toast_does_not_resize_board"] = serde_json::json!(
+                        ui.get_board_width() == board_width
+                            && ui.get_board_height() == board_height
+                    );
+                    let weak = ui.as_weak();
+                    slint::Timer::single_shot(std::time::Duration::from_millis(3800), move || {
+                        if let Some(ui) = weak.upgrade() {
+                            report["toast_expired"] = serde_json::json!(ui.get_notice().is_empty());
+                            let _ = snapshot(&ui, &dir.join("toast-expired.png"));
+                        }
+                        let _ = std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap());
+                        let _ = slint::quit_event_loop();
+                    });
                     Ok(())
                 })();
-                if let Err(e) = result {
+                if let Err(ref e) = result {
                     let _ = std::fs::write(test.borrow().store.dir.join("smoke-error.txt"), e);
                 }
-                let _ = slint::quit_event_loop();
+                if result.is_err() {
+                    let _ = slint::quit_event_loop();
+                }
             }
         });
     }
-    slint::run_event_loop().map_err(|e| e.to_string())?;
+    slint::run_event_loop_until_quit().map_err(|e| e.to_string())?;
     Ok(())
 }

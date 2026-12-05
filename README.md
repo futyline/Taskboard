@@ -1,4 +1,4 @@
-# Taskboard
+# <img src="assets/taskboard.svg" width="32" height="32" alt=""> Taskboard
 
 Kanban pessoal e portátil para Windows, em português brasileiro. Abra, organize suas tarefas e continue de onde parou — os dados ficam no seu computador.
 
@@ -12,7 +12,7 @@ Kanban pessoal e portátil para Windows, em português brasileiro. Abra, organiz
 2. Extraia o ZIP numa pasta em que você tenha permissão para gravar.
 3. Abra **Taskboard.exe**. Não há instalador, conta ou configuração de servidor.
 
-O release também oferece o executável separado. O pacote portátil usa CRT estático, dispensando o redistribuível separado do Visual C++. A versão 0.1.0 foi executada em Windows x64; não foi validada numa instalação limpa nem em todas as versões do Windows.
+O release também oferece o executável separado. O pacote portátil usa CRT estático, dispensando o redistribuível separado do Visual C++. A versão 0.1.3 foi executada em Windows x64; não foi validada numa instalação limpa nem em todas as versões do Windows.
 
 Para atualizar, feche o aplicativo e substitua seus arquivos, preservando a pasta `data`.
 
@@ -27,8 +27,8 @@ Depois do primeiro uso, mantenha a pasta **data** junto ao executável. Para mov
 - Salvamento automático a cada alteração, com cópia de recuperação e indicador de gravação.
 - Exclusão com **Desfazer**; histórico do quadro durante a sessão, limitado a 80 operações.
 - Temas **Sistema**, **Claro** e **Escuro**; fonte, tamanho, negrito, itálico e quebra de linha.
-- Preferências separadas e roláveis. Tamanho e posição da janela persistidos, independentes da fonte.
-- **Janela normal**, **Sempre à frente** e modo de área de trabalho experimental.
+- Preferências em janela independente e rolável, sem bloquear o quadro. Tamanho e posição da janela persistidos, independentes da fonte.
+- Apenas **janela normal**, sem integrar a janela ao Explorer.
 - Atalho global **Ctrl + Alt + T**, criação de atalho `.lnk` e inicialização opcional com Windows.
 
 Rust + Slint, com renderização por software. O aplicativo não usa navegador ou WebView, não exige conta e não contém telemetria ou chamadas de rede no seu código.
@@ -49,13 +49,11 @@ Em **Ajustes → Criar atalho na área de trabalho**, o aplicativo cria ou atual
 
 **Ctrl + Alt + T** chama a janela para frente enquanto o aplicativo estiver aberto; Ajustes informa se o atalho está ocupado. Minimizar mantém o processo aberto. Fechar encerra o aplicativo. Não há bandeja do sistema nesta versão.
 
-## Modo de área de trabalho: experimental
+## Janela normal
 
-**Janela normal é o padrão.** O modo **Na área de trabalho** usa `SetParent` para anexar a janela ao host do Explorer (`GetShellWindow` / `SHELLDLL_DefView`). Não é apenas uma janela mantida no fundo.
+A janela integrada ao desktop foi removida devido a falhas de renderização e recuperação. Configurações antigas desse modo são convertidas automaticamente para **Janela normal**, preservando tarefas e demais preferências. Esse modo não pode ser reativado.
 
-Os testes nativos confirmaram anexação, destaque, retorno ao host e preservação da posição. A intenção de **Trazer para frente** é destacar temporariamente a janela e retorná-la ao perder a ativação; também existe **Voltar à área de trabalho**.
-
-**A interação visual completa e o ciclo automático de perda de foco ainda precisam de validação mais ampla.** Mostrar área de trabalho, reinício do Explorer, versões diferentes do shell e monitores com DPI diferentes podem exigir ajustes. Quando o host não está disponível ou o Windows recusa a integração, o aplicativo informa a falha e preserva o modo anterior; na inicialização, pode retornar à janela normal.
+As preferências abrem em uma janela separada ao lado do quadro, sem bloquear seu uso. Avisos aparecem como toasts pequenos por aproximadamente 3,5 segundos e podem ser fechados no ×; não alteram o tamanho do quadro.
 
 ## Dados locais e recuperação
 
@@ -78,9 +76,9 @@ Amostra do pacote publicado em release, Windows x64, quadro vazio em segundo pla
 | Medida | Observação |
 |---|---:|
 | Executável | 10,89 MiB |
-| Memória residente | 22,40 MiB |
-| Memória privada | 5,50 MiB |
-| CPU em dez segundos | Nenhum tempo adicional detectado nesta amostra (0 s contabilizados) |
+| Memória residente | 24,54 MiB |
+| Memória privada | 6,86 MiB |
+| CPU em cinco segundos | 0,03125 s de tempo de CPU acumulado |
 
 São amostras desta máquina, não garantias de consumo universal nem comparação controlada com o Bloco de Notas. Em repouso, o código não implementa consulta periódica por timer ou animações permanentes. A rolagem automática usa timers somente durante o arraste; a edição de texto e o toolkit têm seus próprios eventos internos.
 
@@ -92,7 +90,7 @@ Requer Rust estável para `x86_64-pc-windows-msvc`, ferramentas C++ do Visual St
 .\scripts\build.ps1
 ```
 
-O resultado fica em `dist/Taskboard.exe`. O script aplica CRT estático e remapeia os caminhos locais de compilação, inclusive nas dependências. `Cargo.lock` fixa as versões utilizadas. Um `cargo build --release` simples usa as opções padrão do Rust/MSVC e pode depender de `VCRUNTIME140.dll`.
+O resultado fica em `dist/Taskboard.exe`. O ícone multirresolução e as informações de versão são incorporados ao executável; a janela também utiliza o ícone. O arquivo `.ico` já está no repositório. Para regenerá-lo a partir do SVG, execute `scripts/generate-icon.ps1` no Windows. O script aplica CRT estático e remapeia os caminhos locais de compilação, inclusive nas dependências. `Cargo.lock` fixa as versões utilizadas. Um `cargo build --release` simples usa as opções padrão do Rust/MSVC e pode depender de `VCRUNTIME140.dll`.
 
 ## Testes e validação
 
@@ -109,7 +107,6 @@ Ferramentas de diagnóstico opcionais, sempre com uma **pasta vazia exclusiva de
 ```powershell
 .\Taskboard.exe --smoke-test --data-dir ".\teste-smoke"
 .\Taskboard.exe --shortcut-test --data-dir ".\teste-atalho"
-.\Taskboard.exe --desktop-diagnostic --data-dir ".\teste-desktop"
 .\Taskboard.exe --check-data --data-dir ".\teste-smoke"
 python scripts/inspect-imports.py dist/Taskboard.exe
 ```

@@ -26,6 +26,7 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [bytemuck](https://crates.io/crates/bytemuck/1.25.2) | 1.25.2 | Zlib OR Apache-2.0 OR MIT | [1](#notice-0e3cbff251c122) [2](#notice-dfbd1c2a36dcf9) [3](#notice-943f36fd309fb5) |
 | [bytemuck_derive](https://crates.io/crates/bytemuck_derive/1.12.1) | 1.12.1 | Zlib OR Apache-2.0 OR MIT | [1](#notice-0e3cbff251c122) [2](#notice-dfbd1c2a36dcf9) [3](#notice-943f36fd309fb5) |
 | [byteorder-lite](https://crates.io/crates/byteorder-lite/0.1.0) | 0.1.0 | Unlicense OR MIT | [1](#notice-154c1af2b38e25) |
+| [cc](https://crates.io/crates/cc/1.13.0) | 1.13.0 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-84e1bbfebd74e4) |
 | [cfg-if](https://crates.io/crates/cfg-if/1.0.5) | 1.0.5 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-84e1bbfebd74e4) |
 | [cfg_aliases](https://crates.io/crates/cfg_aliases/0.2.2) | 0.2.2 | MIT | [1](#notice-48513346d335b9) [2](#notice-bc56efd19e4d25) |
 | [chrono](https://crates.io/crates/chrono/0.4.45) | 0.4.45 | MIT OR Apache-2.0 | [1](#notice-ce4a94c006fa5d) |
@@ -49,11 +50,13 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [displaydoc](https://crates.io/crates/displaydoc/0.2.7) | 0.2.7 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-30fefc3a7d6a00) |
 | [dpi](https://crates.io/crates/dpi/0.1.2) | 0.1.2 | Apache-2.0 AND MIT | [1](#notice-6dc0e068dcf3a5) [2](#notice-e07664cb9e3164) |
 | [either](https://crates.io/crates/either/1.19.0) | 1.19.0 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-fdd1c2117bcf81) |
+| [embed-resource](https://crates.io/crates/embed-resource/3.0.12) | 3.0.12 | MIT | [1](#notice-c4be15bd543af1) |
 | [equivalent](https://crates.io/crates/equivalent/1.0.3) | 1.0.3 | Apache-2.0 OR MIT | [1](#notice-954f335b8baf5e) [2](#notice-4428cd87371acb) |
 | [error-code](https://crates.io/crates/error-code/3.4.0) | 3.4.0 | BSL-1.0 | [1](#notice-8d8291caf1cee2) |
 | [euclid](https://crates.io/crates/euclid/0.22.14) | 0.22.14 | MIT OR Apache-2.0 | [1](#notice-537db907352420) [2](#notice-954f335b8baf5e) [3](#notice-3bfacc197ff245) |
 | [fdeflate](https://crates.io/crates/fdeflate/0.3.7) | 0.3.7 | MIT OR Apache-2.0 | [1](#notice-4bf96504d6e83c) [2](#notice-77949ead506e84) |
 | [field-offset](https://crates.io/crates/field-offset/0.3.6) | 0.3.6 | MIT OR Apache-2.0 | [1](#notice-4bf96504d6e83c) [2](#notice-f4bc3f3c5bfd94) |
+| [find-msvc-tools](https://crates.io/crates/find-msvc-tools/0.1.17) | 0.1.17 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-84e1bbfebd74e4) |
 | [fixed_decimal](https://crates.io/crates/fixed_decimal/0.7.3) | 0.7.3 | Unicode-3.0 | [1](#notice-cde87abe221f41) |
 | [flate2](https://crates.io/crates/flate2/1.1.11) | 1.1.11 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-1b7402ea003f31) |
 | [float-cmp](https://crates.io/crates/float-cmp/0.9.0) | 0.9.0 | MIT | [1](#notice-f0736819cfc3d1) |
@@ -101,6 +104,7 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [keyboard-types](https://crates.io/crates/keyboard-types/0.8.3) | 0.8.3 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-31dbbab009f1b2) |
 | [kurbo](https://crates.io/crates/kurbo/0.13.1) | 0.13.1 | Apache-2.0 OR MIT | [1](#notice-283ea6cc2997a1) [2](#notice-0e297345cbd90f) |
 | [lazy_static](https://crates.io/crates/lazy_static/1.5.1) | 1.5.1 | MIT OR Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-30fefc3a7d6a00) |
+| [libc](https://crates.io/crates/libc/0.2.191) | 0.2.191 | MIT OR Apache-2.0 | [1](#notice-85ad950cce8752) [2](#notice-c96302294382bf) |
 | [libm](https://crates.io/crates/libm/0.2.16) | 0.2.16 | MIT | [1](#notice-5f5535fee8ec2c) |
 | [linebender_resource_handle](https://crates.io/crates/linebender_resource_handle/0.1.1) | 0.1.1 | Apache-2.0 OR MIT | [1](#notice-7cfabcfe59b586) [2](#notice-4bf96504d6e83c) [3](#notice-1847e0e0698142) |
 | [litemap](https://crates.io/crates/litemap/0.8.3) | 0.8.3 | Unicode-3.0 | [1](#notice-cde87abe221f41) |
@@ -162,6 +166,8 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [serde_core](https://crates.io/crates/serde_core/1.0.229) | 1.0.229 | MIT OR Apache-2.0 | [1](#notice-85ad950cce8752) [2](#notice-30fefc3a7d6a00) |
 | [serde_derive](https://crates.io/crates/serde_derive/1.0.229) | 1.0.229 | MIT OR Apache-2.0 | [1](#notice-85ad950cce8752) [2](#notice-30fefc3a7d6a00) |
 | [serde_json](https://crates.io/crates/serde_json/1.0.154) | 1.0.154 | MIT OR Apache-2.0 | [1](#notice-85ad950cce8752) [2](#notice-30fefc3a7d6a00) |
+| [serde_spanned](https://crates.io/crates/serde_spanned/1.1.3) | 1.1.3 | MIT OR Apache-2.0 | [1](#notice-9b689eac99cd74) [2](#notice-4498464c286482) |
+| [shlex](https://crates.io/crates/shlex/2.0.1) | 2.0.1 | MIT OR Apache-2.0 | [1](#notice-a759ce38c686a2) [2](#notice-cc5ba5589dfb7b) |
 | [simd-adler32](https://crates.io/crates/simd-adler32/0.3.10) | 0.3.10 | MIT | [1](#notice-627eff66d6c4b9) |
 | [simplecss](https://crates.io/crates/simplecss/0.2.2) | 0.2.2 | Apache-2.0 OR MIT | [1](#notice-98e243d996fcf9) [2](#notice-954f335b8baf5e) [3](#notice-c1ecaa7721a2ce) |
 | [siphasher](https://crates.io/crates/siphasher/1.0.4) | 1.0.4 | MIT OR Apache-2.0 | [1](#notice-24e26e8fb783e2) [2](#notice-283ea6cc2997a1) [3](#notice-21a2121221d2a3) |
@@ -196,6 +202,7 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [tiny-skia-path](https://crates.io/crates/tiny-skia-path/0.12.0) | 0.12.0 | BSD-3-Clause | [1](#notice-b6300e2c10f165) |
 | [tinystr](https://crates.io/crates/tinystr/0.8.5) | 0.8.5 | Unicode-3.0 | [1](#notice-cde87abe221f41) |
 | [tinyvec](https://crates.io/crates/tinyvec/1.13.3) | 1.13.3 | Zlib OR Apache-2.0 OR MIT | [1](#notice-283ea6cc2997a1) [2](#notice-bccaa8b6c09f94) [3](#notice-943f36fd309fb5) |
+| [toml](https://crates.io/crates/toml/1.2.3+spec-1.1.0) | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | [1](#notice-9b689eac99cd74) [2](#notice-4498464c286482) |
 | [toml_datetime](https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0) | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | [1](#notice-9b689eac99cd74) [2](#notice-4498464c286482) |
 | [toml_edit](https://crates.io/crates/toml_edit/0.25.21+spec-1.1.0) | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | [1](#notice-9b689eac99cd74) [2](#notice-4498464c286482) |
 | [toml_parser](https://crates.io/crates/toml_parser/1.1.7+spec-1.1.0) | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | [1](#notice-9b689eac99cd74) [2](#notice-4498464c286482) |
@@ -217,6 +224,8 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [utf8_iter](https://crates.io/crates/utf8_iter/1.1.0) | 1.1.0 | Apache-2.0 OR MIT | [1](#notice-76c0e37c107dd3) [2](#notice-283ea6cc2997a1) [3](#notice-7dc2f64024477c) |
 | [utf_types](https://crates.io/crates/utf_types/1.0.0) | 1.0.0 | Apache-2.0 OR MIT | [1](#notice-48fb3f740d1502) [2](#notice-283ea6cc2997a1) [3](#notice-7dc2f64024477c) |
 | [version_check](https://crates.io/crates/version_check/0.9.5) | 0.9.5 | MIT/Apache-2.0 | [1](#notice-954f335b8baf5e) [2](#notice-ed2fda479dacdd) |
+| [vswhom](https://crates.io/crates/vswhom/0.1.0) | 0.1.0 | MIT | [1](#notice-b9720ca7a91fb6) |
+| [vswhom-sys](https://crates.io/crates/vswhom-sys/0.1.3) | 0.1.3 | MIT | [1](#notice-b9720ca7a91fb6) |
 | [vtable](https://crates.io/crates/vtable/0.5.1) | 0.5.1 | MIT OR Apache-2.0 | [1](#notice-c274f80372d90c) [2](#notice-c3b1b78bc8bd3e) |
 | [vtable-macro](https://crates.io/crates/vtable-macro/0.5.1) | 0.5.1 | MIT OR Apache-2.0 | [1](#notice-c274f80372d90c) [2](#notice-c3b1b78bc8bd3e) |
 | [webbrowser](https://crates.io/crates/webbrowser/1.2.8) | 1.2.8 | MIT OR Apache-2.0 | [1](#notice-82d2cc0ccece30) [2](#notice-8e71c7516506e7) |
@@ -238,6 +247,7 @@ Esta distribuição desktop utiliza o Slint sob a **Slint Royalty-free Desktop, 
 | [windows_x86_64_msvc](https://crates.io/crates/windows_x86_64_msvc/0.52.6) | 0.52.6 | MIT OR Apache-2.0 | [1](#notice-783829b43aacb8) [2](#notice-ff82c90f84945c) |
 | [winit](https://crates.io/crates/winit/0.30.13) | 0.30.13 | Apache-2.0 | [1](#notice-6dc0e068dcf3a5) |
 | [winnow](https://crates.io/crates/winnow/1.0.5) | 1.0.5 | MIT | [1](#notice-8793aa4141de4b) |
+| [winreg](https://crates.io/crates/winreg/0.56.0) | 0.56.0 | MIT | [1](#notice-d9ba37d9bbdf71) |
 | [writeable](https://crates.io/crates/writeable/0.6.4) | 0.6.4 | Unicode-3.0 | [1](#notice-cde87abe221f41) |
 | [xmlwriter](https://crates.io/crates/xmlwriter/0.1.0) | 0.1.0 | MIT | [1](#notice-772abf07e583b3) |
 | [yazi](https://crates.io/crates/yazi/0.2.2) | 0.2.2 | Apache-2.0 OR MIT | [1](#notice-954f335b8baf5e) [2](#notice-5aa6355ba426f3) |
@@ -6361,6 +6371,25 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
+<a id="notice-a759ce38c686a2"></a>
+### LICENSE-APACHE
+
+````text
+Copyright 2015 Nicholas Allegra (comex).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+````
+
 <a id="notice-aa69fda6dd940f"></a>
 ### LICENSE-MIT.md
 
@@ -6899,6 +6928,33 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ````
 
+<a id="notice-b9720ca7a91fb6"></a>
+### LICENSE
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2019 nabijaczleweli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
 <a id="notice-b98db07f2ff2d3"></a>
 ### LICENSE-MIT.txt
 
@@ -7269,6 +7325,33 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
+<a id="notice-c4be15bd543af1"></a>
+### LICENSE
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2017 nabijaczleweli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
 <a id="notice-c7d50fa44b04ac"></a>
 ### LICENSE
 
@@ -7321,6 +7404,64 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+````
+
+<a id="notice-c96302294382bf"></a>
+### LICENSE-MIT
+
+````text
+Copyright (c) The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+<a id="notice-cc5ba5589dfb7b"></a>
+### LICENSE-MIT
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015 Nicholas Allegra (comex).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ````
 
 <a id="notice-cde87abe221f41"></a>
@@ -8259,6 +8400,31 @@ Behnam Esfahbod <behnam@zwnj.org>
 
 ````text
 Copyright (c) 2022 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+<a id="notice-d9ba37d9bbdf71"></a>
+### LICENSE
+
+````text
+Copyright (c) 2015 Igor Shaula
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
