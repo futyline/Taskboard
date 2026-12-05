@@ -1,0 +1,376 @@
+import { ScrollView } from "std-widgets.slint";
+
+export struct CardData { id:string, text:string, tag:string, bold:bool, italic:bool }
+export struct ColumnData { id:string, name:string, cards:[CardData], color:string, color-target:string }
+
+export global Colors {
+    in property <bool> dark:true;
+    out property <color> base: dark ? #1a1a18 : #faf9f6;
+    out property <color> surface: dark ? #222220 : #efeeeb;
+    out property <color> card: dark ? #292926 : #ffffff;
+    out property <color> line: dark ? #383834 : #d7d7d0;
+    out property <color> text: dark ? #f2f1ee : #242521;
+    out property <color> muted: dark ? #a0a09a : #686a62;
+    out property <color> accent: dark ? #b1cdb8 : #34543e;
+    out property <color> hover: dark ? #3c3c38 : #deded7;
+    public pure function tint(name:string)->color {
+        if name == "Sálvia" {return dark ? #28332c : #edf3eb;}
+        if name == "Azul" {return dark ? #25313b : #edf3fa;}
+        if name == "Lavanda" {return dark ? #302b3b : #f2eef9;}
+        if name == "Pêssego" {return dark ? #352d28 : #faf0e7;}
+        if name == "Rosa" {return dark ? #352a30 : #f9edf1;}
+        if name == "Areia" {return dark ? #343126 : #faf6e6;}
+        return surface;
+    }
+    public pure function stroke(name:string)->color {
+        if name == "Sálvia" {return #9dbba6;}
+        if name == "Azul" {return #a2bdd4;}
+        if name == "Lavanda" {return #baa9d4;}
+        if name == "Pêssego" {return #d2b29b;}
+        if name == "Rosa" {return #cba5b3;}
+        if name == "Areia" {return #cbbf92;}
+        return line;
+    }
+}
+component Btn inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected:false;
+    in property <bool> quiet:false;
+    in property <bool> enabled:true;
+    callback clicked;
+    min-height:30px; min-width:30px;
+    border-radius:6px;
+    background: area.has-hover ? Colors.hover : root.selected ? Colors.line : root.quiet ? transparent : Colors.card;
+    border-width: root.quiet ? 0px : 1px; border-color:Colors.line;
+    Text { text:root.label; color:root.selected ? Colors.accent : Colors.text; font-size:13px; horizontal-alignment:center; vertical-alignment:center; }
+    area := TouchArea { enabled:root.enabled; mouse-cursor:pointer; clicked=>{root.clicked();} }
+    accessible-role:button; accessible-label:label; accessible-action-default=>{root.clicked();}
+}
+component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    callback edited(string);
+    height:34px; border-radius:6px; border-width:1px; border-color:input.has-focus ? Colors.accent : Colors.line; background:Colors.card;
+    input := TextInput { x:9px;y:6px;width:parent.width - 18px;height:22px;text<=>root.text;single-line:true;color:Colors.text;selection-background-color:#4b6453;selection-foreground-color:#ffffff;font-size:13px;edited=>{root.edited(self.text);} }
+    if root.text == "" && !input.has-focus: Text {x:9px;text:root.placeholder;color:Colors.muted;vertical-alignment:center;font-size:13px;}
+}
+component Label inherits Text { color:Colors.muted; font-size:12px; }
+component Editor inherits TextInput {
+    in property <bool> activate:false;
+    init=>{if root.activate {self.focus();}}
+}
+component TaskCard inherits Rectangle {
+    in property <CardData> task;
+    in property <bool> editing;
+    in property <string> font;
+    in property <length> font-size;
+    in property <bool> wrap;
+    in property <color> stroke:Colors.line;
+    in property <image> preview;
+    in property <int> offset-x;
+    in property <int> offset-y;
+    out property <bool> dragging:false;
+    callback select(string);
+    callback edited(string,string);
+    callback tag-edited(string,string);
+    callback formatted(string,string);
+    callback deleted(string);
+    callback prepare(string,length,length,length,length,length,length);
+    callback drag-state(bool);
+    pure callback payload(string)->data-transfer;
+    pure callback accepts(data-transfer)->bool;
+    callback dropped(data-transfer);
+    height:root.editing ? 192px : max(44px,min(measure.preferred-height + 24px,180px));
+    background:Colors.card;border-radius:9px;
+    border-width:target.has-drag ? 2px : 1px;
+    border-color:target.has-drag ? Colors.accent : root.stroke;
+    opacity:root.dragging ? 0.28 : 1;
+    animate opacity {duration:100ms;}
+    animate border-color {duration:90ms;}
+    animate height {duration:130ms;easing:ease-out;}
+    target:=DropArea {
+        width:100%;height:100%;
+        can-drop(event)=>{return root.accepts(event.data) ? DragAction.move : DragAction.none;}
+        dropped(event)=>{root.dropped(event.data);return DragAction.move;}
+    }
+    if target.has-drag: Rectangle {x:9px;y:0px;width:parent.width - 18px;height:3px;background:Colors.accent;border-radius:2px;}
+    measure:=Text {visible:false;width:parent.width - 24px;text:root.task.text == "" ? "Nova tarefa" : root.task.text;wrap:root.wrap ? word-wrap : no-wrap;font-size:root.font-size;font-family:root.font;font-weight:root.task.bold ? 700 : 400;font-italic:root.task.italic;}
+    if !root.editing: DragArea {
+        width:100%;height:100%;allow-move:true;data:root.payload(root.task.id);
+        drag-image:root.preview;drag-image-offset-x:root.offset-x;drag-image-offset-y:root.offset-y;
+        changed dragging=>{root.dragging=self.dragging;root.drag-state(self.dragging);}
+        Text {x:12px;y:12px;width:parent.width - 24px;height:parent.height - 24px;text:root.task.text == "" ? "Nova tarefa" : root.task.text;wrap:root.wrap ? word-wrap : no-wrap;overflow:elide;color:root.task.text == "" ? Colors.muted : Colors.text;font-family:root.font;font-size:root.font-size;font-weight:root.task.bold ? 700 : 400;font-italic:root.task.italic;vertical-alignment:center;}
+        body:=TouchArea {
+            width:100%;height:100%;mouse-cursor:grab;
+            pointer-event(event)=>{if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {root.prepare(root.task.id,self.absolute-position.x,self.absolute-position.y,self.width,self.height,self.mouse-x,self.mouse-y);}}
+            clicked=>{root.select(root.task.id);}
+        }
+    }
+    if root.editing: VerticalLayout {
+        padding:12px;spacing:8px;
+        HorizontalLayout {height:30px;spacing:4px;
+            Label {text:"Editar tarefa";vertical-alignment:center;horizontal-stretch:1;}
+            Btn {label:"N";selected:root.task.bold;clicked=>{root.formatted(root.task.id,"bold");}accessible-label:"Negrito";}
+            Btn {label:"I";selected:root.task.italic;clicked=>{root.formatted(root.task.id,"italic");}accessible-label:"Itálico";}
+            Btn {label:"×";quiet:true;clicked=>{root.deleted(root.task.id);}accessible-label:"Excluir tarefa";}
+            Btn {label:"Pronto";width:54px;selected:true;clicked=>{root.select("");}}
+        }
+        Editor {activate:true;text:root.task.text;single-line:false;wrap:root.wrap ? word-wrap : no-wrap;color:Colors.text;font-size:root.font-size;font-family:root.font;font-weight:root.task.bold ? 700 : 400;font-italic:root.task.italic;edited=>{root.edited(root.task.id,self.text);}selection-background-color:#4b6453;selection-foreground-color:white;accessible-label:"Texto da tarefa";}
+        Field {text:root.task.tag;placeholder:"+ Etiqueta";edited(value)=>{root.tag-edited(root.task.id,value);}}
+    }
+}
+
+export component App inherits Window {
+    title:"Taskboard";
+    preferred-width:960px;preferred-height:620px;min-width:660px;min-height:380px;
+    no-frame:true;background:Colors.base;
+    default-font-family:"Segoe UI";
+    in property <[ColumnData]> columns;
+    in property <bool> dark:true;
+    in-out property <bool> preferences:false;
+    in property <string> save-status:"Salvo neste dispositivo";
+    in property <bool> save-error:false;
+    in property <string> notice;
+    in property <bool> can-undo:false;
+    in property <string> theme:"Sistema";
+    in property <string> font:"Segoe UI";
+    in property <int> font-size:14;
+    in property <bool> wrap:true;
+    in property <string> window-mode:"Janela normal";
+    in property <bool> startup:false;
+    in property <int> opacity-value:100;
+    in property <string> data-path;
+    in property <bool> hotkey-ok:false;
+    in property <string> focus-card;
+    in-out property <string> editing-card;
+    in property <image> drag-preview;
+    in property <int> drag-offset-x;
+    in property <int> drag-offset-y;
+    in-out property <bool> dragging:false;
+    in-out property <length> drag-x;
+    in-out property <length> drag-y;
+    callback drag-tick();
+    callback drag-scroll(length,length);
+    drag-scroll(x,y)=>{
+        root.drag-x=x;root.drag-y=y;
+        if y>board.absolute-position.y && y<board.absolute-position.y+board.visible-height {
+            if x>=board.absolute-position.x && x<board.absolute-position.x+32px {board.content-x=min(0px,board.content-x+8px);}
+            else if x>board.absolute-position.x+board.visible-width - 32px && x<=board.absolute-position.x+board.visible-width {board.content-x=max(board.visible-width - board.content-width,board.content-x - 8px);}
+        }
+    }
+    // Runs only while a card is being dragged; no idle polling.
+    Timer {running:root.dragging;interval:16ms;triggered=>{root.drag-tick();}}
+    in-out property <int> color-column:0;
+    property <int> column-count:root.columns.length;
+    changed column-count=>{board.content-x=min(0px,board.visible-width - board.content-width);}
+    callback select-card(string);
+    callback column-color(int,string,string);
+    callback prepare-drag(string,length,length,length,length,length,length);
+    callback add-card(int);
+    callback edit-card(string,string);
+    callback edit-tag(string,string);
+    callback delete-card(string);
+    callback format-card(string,string);
+    callback move-card(string,int,int);
+    callback rename-column(int,string);
+    callback add-column();
+    callback delete-column(int);
+    callback undo();
+    callback setting(string,string);
+    callback resize-window(string,string);
+    callback minimize();
+    callback exit-app();
+    callback front();
+    callback back-to-mode();
+    callback create-shortcut();
+    pure callback payload(string)->data-transfer;
+    pure callback accepts(data-transfer)->bool;
+    callback dropped(data-transfer,int,int);
+
+    VerticalLayout {
+        spacing:0px;
+        header := Rectangle {
+            height:48px;background:Colors.surface;
+            WindowMoveArea { width:parent.width - 240px; }
+            HorizontalLayout {padding-left:18px;padding-right:12px;spacing:10px;
+                Text {text:"Taskboard";font-size:16px;font-weight:600;color:Colors.text;vertical-alignment:center;}
+                Text {text:root.save-error ? "● " + root.save-status : "● " + root.save-status;font-size:11px;color:root.save-error ? #e7a69f : Colors.muted;vertical-alignment:center;horizontal-stretch:1;overflow:elide;}
+                Btn {label:"Desfazer";width:64px;quiet:true;enabled:root.can-undo;clicked=>{root.undo();} accessible-label:"Desfazer alteração no quadro";}
+                Btn {label:"Ajustes";width:60px;quiet:true;selected:root.preferences;clicked=>{root.preferences = !root.preferences;}accessible-label:"Preferências";}
+                Btn {label:"−";quiet:true;clicked=>{root.minimize();}accessible-label:"Minimizar";}
+                Btn {label:"×";quiet:true;clicked=>{root.exit-app();}accessible-label:"Fechar";}
+            }
+        }
+        Rectangle {height:1px;background:Colors.line;}
+        if root.notice != "": Rectangle {
+            min-height:38px;background:Colors.surface;
+            Text {x:16px;width:parent.width - 32px;text:root.notice;wrap:word-wrap;color:Colors.accent;font-size:12px;vertical-alignment:center;}
+        }
+        HorizontalLayout {
+            spacing:0px;
+            board := ScrollView {
+                horizontal-stretch:1;
+                content-width:max(self.visible-width, root.columns.length * 240px + 96px);
+                content-height:self.visible-height;
+                HorizontalLayout {
+                    padding:16px;spacing:12px;
+                    for col[ci] in root.columns: Rectangle {
+                        min-width:224px;horizontal-stretch:1;
+                        background:col.color-target == "column" ? Colors.tint(col.color) : Colors.surface;
+                        border-width:1px;border-color:Colors.line;border-radius:12px;
+                        column-target:=DropArea {
+                            width:100%;height:100%;
+                            can-drop(event)=>{return root.accepts(event.data) ? DragAction.move : DragAction.none;}
+                            dropped(event)=>{root.dropped(event.data,ci,col.cards.length);return DragAction.move;}
+                            Rectangle {background:transparent;border-width:column-target.has-drag ? 2px : 0px;border-color:Colors.accent;border-radius:12px;}
+                            TouchArea {clicked=>{root.select-card("");}}
+                            VerticalLayout {
+                                padding:12px;spacing:10px;
+                                HorizontalLayout {
+                                    height:32px;spacing:6px;
+                                    TextInput {text:col.name;single-line:true;color:Colors.text;font-size:14px;font-weight:600;horizontal-stretch:1;edited=>{root.rename-column(ci,self.text);}accessible-label:"Nome da coluna";}
+                                    Rectangle {width:22px;height:22px;background:Colors.line;border-radius:5px;Text {text:col.cards.length;color:Colors.muted;font-size:11px;horizontal-alignment:center;vertical-alignment:center;}}
+                                    Rectangle {width:18px;height:18px;border-radius:9px;background:col.color == "" ? Colors.muted : Colors.stroke(col.color);TouchArea {mouse-cursor:pointer;clicked=>{root.color-column=ci;root.preferences=true;}}accessible-role:button;accessible-label:"Personalizar cores de " + col.name;}
+                                    Btn {label:"+";quiet:true;clicked=>{root.add-card(ci);}accessible-label:"Adicionar tarefa em " + col.name;}
+                                }
+                                list:=ScrollView {
+                                    horizontal-scrollbar-policy:always-off;mouse-drag-pan-enabled:false;
+                                    VerticalLayout {
+                                        spacing:8px;padding:0px;
+                                        for card[ti] in col.cards: TaskCard {
+                                            task:card;editing:root.editing-card == card.id;
+                                            font:root.font;font-size:root.font-size * 1px;wrap:root.wrap;
+                                            stroke:col.color-target == "cards" ? Colors.stroke(col.color) : Colors.line;
+                                            preview:root.drag-preview;offset-x:root.drag-offset-x;offset-y:root.drag-offset-y;
+                                            select(id)=>{root.select-card(id);}
+                                            edited(id,value)=>{root.edit-card(id,value);}
+                                            tag-edited(id,value)=>{root.edit-tag(id,value);}
+                                            formatted(id,style)=>{root.format-card(id,style);}
+                                            deleted(id)=>{root.delete-card(id);}
+                                            prepare(id,x,y,w,h,mx,my)=>{root.prepare-drag(id,x,y,w,h,mx,my);}
+                                            drag-state(active)=>{root.dragging=active;}
+                                            payload(id)=>{return root.payload(id);}
+                                            accepts(data)=>{return root.accepts(data);}
+                                            dropped(data)=>{root.dropped(data,ci,ti);}
+                                        }
+                                        end-target:=DropArea {
+                                            min-height:44px;vertical-stretch:1;
+                                            can-drop(event)=>{return root.accepts(event.data) ? DragAction.move : DragAction.none;}
+                                            dropped(event)=>{root.dropped(event.data,ci,col.cards.length);return DragAction.move;}
+                                            Rectangle {background:end-target.has-drag ? Colors.card : transparent;border-width:end-target.has-drag ? 1px : 0px;border-color:Colors.accent;border-radius:8px;
+                                                Text {text:end-target.has-drag ? "Soltar aqui" : col.cards.length == 0 ? "Seu próximo passo começa aqui" : "";color:Colors.muted;font-size:11px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
+                                                TouchArea {clicked=>{root.select-card("");}}
+                                            }
+                                        }
+                                    }
+                                    Timer {
+                                        interval:16ms;
+                                        running:root.dragging && root.drag-x>=max(list.absolute-position.x,board.absolute-position.x) && root.drag-x<=min(list.absolute-position.x+list.visible-width,board.absolute-position.x+board.visible-width) && root.drag-y>=list.absolute-position.y && root.drag-y<=list.absolute-position.y+list.visible-height;
+                                        triggered=>{
+                                            if root.drag-y<list.absolute-position.y+32px {list.content-y=min(0px,list.content-y+8px);}
+                                            else if root.drag-y>list.absolute-position.y+list.visible-height - 32px {list.content-y=max(list.visible-height - list.content-height,list.content-y - 8px);}
+                                        }
+                                    }
+                                }
+                                Btn {label:"+  Nova tarefa";quiet:true;clicked=>{root.add-card(ci);}}
+                            }
+                        }
+                    }
+                    Rectangle {width:64px;background:transparent;
+                        Btn {y:10px;width:64px;height:34px;label:"+";enabled:root.columns.length<12;clicked=>{root.select-card("");root.add-column();}accessible-label:"Adicionar coluna";}
+                        Text {y:50px;width:64px;text:"Nova\ncoluna";horizontal-alignment:center;font-size:11px;color:Colors.muted;}
+                    }
+                }
+            }
+            if root.preferences: Rectangle {
+                width:300px;background:Colors.base;border-width:1px;border-color:Colors.line;
+                VerticalLayout {
+                    spacing:0px;
+                    HorizontalLayout {height:46px;padding-left:18px;padding-right:12px;
+                        Text {text:"Preferências";color:Colors.text;font-size:16px;font-weight:600;vertical-alignment:center;horizontal-stretch:1;}
+                        Btn {label:"×";quiet:true;clicked=>{root.preferences=false;}accessible-label:"Fechar preferências";}
+                    }
+                    ScrollView {
+                        horizontal-scrollbar-policy:always-off;
+                        VerticalLayout {
+                            padding:18px;spacing:12px;
+                            Label {text:"CORES DA COLUNA";}
+                            if root.color-column>=0 && root.color-column<root.columns.length: VerticalLayout {
+                                spacing:10px;
+                                Label {text:root.columns[root.color-column].name;}
+                                HorizontalLayout {spacing:6px;
+                                    Btn {label:"Fundo";selected:root.columns[root.color-column].color-target == "column";clicked=>{root.column-color(root.color-column,root.columns[root.color-column].color,"column");}}
+                                    Btn {label:"Bordas dos cards";selected:root.columns[root.color-column].color-target == "cards";clicked=>{root.column-color(root.color-column,root.columns[root.color-column].color,"cards");}}
+                                }
+                                HorizontalLayout {spacing:6px;
+                                    for tone in ["","Sálvia","Azul","Lavanda","Pêssego","Rosa","Areia"]: Rectangle {
+                                        height:26px;min-width:26px;border-radius:13px;background:tone == "" ? Colors.surface : Colors.stroke(tone);
+                                        border-width:root.columns[root.color-column].color == tone ? 3px : 1px;border-color:root.columns[root.color-column].color == tone ? Colors.text : Colors.line;
+                                        TouchArea {mouse-cursor:pointer;clicked=>{root.column-color(root.color-column,tone,root.columns[root.color-column].color-target);}}
+                                        accessible-role:button;accessible-label:tone == "" ? "Sem cor" : tone;
+                                    }
+                                }
+                                Label {text:root.columns[root.color-column].color == "" ? "Neutro · clique no círculo da coluna para escolher outra" : root.columns[root.color-column].color;wrap:word-wrap;}
+                            }
+                            Rectangle {height:1px;background:Colors.line;}
+                            Label {text:"JANELA";}
+                            Btn {label:(root.startup ? "✓  " : "○  ") + "Iniciar com o Windows";selected:root.startup;clicked=>{root.setting("startup",root.startup ? "false" : "true");}}
+                            Btn {label:"Criar atalho na área de trabalho";clicked=>{root.create-shortcut();}}
+                            Label {text:"Modo da janela";}
+                            Btn {label:"Na área de trabalho";selected:root.window-mode == "Na área de trabalho";clicked=>{root.setting("mode","Na área de trabalho");}}
+                            Label {text:"Modo experimental: integrado ao Explorer.\nCtrl + Alt + T chama para frente temporariamente.";wrap:word-wrap;}
+                            Btn {label:"Janela normal";selected:root.window-mode == "Janela normal";clicked=>{root.setting("mode","Janela normal");}}
+                            Btn {label:"Sempre à frente";selected:root.window-mode == "Sempre à frente";clicked=>{root.setting("mode","Sempre à frente");}}
+                            Btn {label:"Trazer para frente";clicked=>{root.front();}}
+                            if root.window-mode == "Na área de trabalho": Btn {label:"Voltar à área de trabalho";clicked=>{root.back-to-mode();}}
+                            Label {text:root.hotkey-ok ? "Atalho global: Ctrl + Alt + T" : "Atalho Ctrl + Alt + T ocupado por outro app.";wrap:word-wrap;}
+                            Label {text:"Tamanho da janela (independente da fonte)";wrap:word-wrap;}
+                            HorizontalLayout {spacing:8px;
+                                w := Field {text:round(root.width / 1px);placeholder:"Largura";}
+                                h := Field {text:round(root.height / 1px);placeholder:"Altura";}
+                                Btn {label:"↵";width:32px;clicked=>{root.resize-window(w.text,h.text);}accessible-label:"Aplicar tamanho da janela";}
+                            }
+                            Rectangle {height:1px;background:Colors.line;}
+                            Label {text:"APARÊNCIA";}
+                            HorizontalLayout {spacing:4px;
+                                for t in ["Sistema","Claro","Escuro"]: Btn {label:t;selected:root.theme==t;clicked=>{root.setting("theme",t);}}
+                            }
+                            Label {text:root.theme == "Sistema" ? (root.dark ? "Seguindo o Windows: escuro" : "Seguindo o Windows: claro") : "Tema " + root.theme;}
+                            HorizontalLayout {spacing:8px;
+                                Label {text:"Opacidade: " + root.opacity-value + "%";vertical-alignment:center;horizontal-stretch:1;}
+                                Btn {label:"−";clicked=>{root.setting("opacity",root.opacity-value - 5);}}
+                                Btn {label:"+";clicked=>{root.setting("opacity",root.opacity-value + 5);}}
+                            }
+                            Rectangle {height:1px;background:Colors.line;}
+                            Label {text:"TEXTO";}
+                            Label {text:"Fonte";}
+                            for f in ["Segoe UI","Arial","Consolas"]: Btn {label:f;selected:root.font==f;clicked=>{root.setting("font",f);}}
+                            HorizontalLayout {spacing:8px;
+                                Label {text:"Tamanho: " + root.font-size;vertical-alignment:center;horizontal-stretch:1;}
+                                Btn {label:"−";clicked=>{root.setting("font_size",root.font-size - 1);}}
+                                Btn {label:"+";clicked=>{root.setting("font_size",root.font-size + 1);}}
+                            }
+                            Btn {label:(root.wrap ? "✓  " : "○  ") + "Quebra de linha";selected:root.wrap;clicked=>{root.setting("wrap",root.wrap ? "false" : "true");}}
+                            Label {text:"N / I nos cartões aplicam negrito e itálico à tarefa inteira. Enter insere uma linha.";wrap:word-wrap;}
+                            Rectangle {height:1px;background:Colors.line;}
+                            Label {text:"COLUNAS";}
+                            for c[i] in root.columns: HorizontalLayout {spacing:6px;
+                                Field {text:c.name;edited(value)=>{root.rename-column(i,value);}}
+                                Btn {label:"×";width:30px;enabled:root.columns.length>1;clicked=>{root.delete-column(i);}accessible-label:"Excluir coluna " + c.name;}
+                            }
+                            Btn {label:"+ Nova coluna";enabled:root.columns.length<12;clicked=>{root.add-column();}}
+                            Label {text:"Excluir uma coluna move as tarefas para a primeira coluna restante. Use ↶ para desfazer.";wrap:word-wrap;}
+                            Rectangle {height:1px;background:Colors.line;}
+                            Label {text:"DADOS LOCAIS";}
+                            Label {text:root.data-path;wrap:word-wrap;}
+                            Label {text:"Salvamento automático e cópia de recuperação. Sem conta, servidor ou nuvem.";wrap:word-wrap;}
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {height:26px;background:Colors.base;
+            Text {x:18px;text:"Clique para editar  ·  Segure e arraste o cartão  ·  Desfazer recupera alterações";color:Colors.muted;font-size:10px;vertical-alignment:center;}
+        }
+    }
+}
